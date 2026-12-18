@@ -44,6 +44,8 @@ services:
       - ./k6_loadtest.js:/scripts/k6_loadtest.js:ro
     environment:
       - BASE_URL=http://api:8000
+      - VUS=50
+      - DURATION=2m
     command: run /scripts/k6_loadtest.js
     depends_on:
       - api

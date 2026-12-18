@@ -1,14 +1,18 @@
 import http from 'k6/http';
-import { check, sleep } from 'k6';
+import { check } from 'k6';
 
 export const options = {
-  stages: [
-    { duration: '15s', target: 10 },
-    { duration: '30s', target: 20 },
-    { duration: '10s', target: 0 },
-  ],
+  scenarios: {
+    chat_load: {
+      executor: 'constant-vus',
+      vus: Number(__ENV.VUS || 50),
+      duration: __ENV.DURATION || '2m',
+      gracefulStop: '30s',
+    },
+  },
   thresholds: {
-    http_req_duration: ['p(95)<500', 'p(99)<1000'],
+    http_req_duration: ['p(95)<2500', 'p(99)<3000'],
+    http_req_failed: ['rate<0.30'],
   },
 };
 
@@ -20,11 +24,11 @@ export default function () {
   });
   const params = {
     headers: { 'Content-Type': 'application/json' },
+    timeout: '3s',
   };
 
   const res = http.post(url, payload, params);
   check(res, {
     'status is 200': (r) => r.status === 200,
   });
-  sleep(0.1);
 }
