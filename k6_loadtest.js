@@ -13,7 +13,8 @@ export const options = {
 };
 
 export default function () {
-  const url = 'http://localhost:8000/chat';
+  const baseUrl = __ENV.BASE_URL || 'http://localhost:8000';
+  const url = `${baseUrl}/chat`;
   const payload = JSON.stringify({
     prompt: 'Please summarize the Q3 financial performance for Acme Corp.',
   });

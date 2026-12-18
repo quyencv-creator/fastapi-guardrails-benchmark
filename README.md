@@ -5,9 +5,24 @@
 docker compose up --build -d
 ```
 
+Mặc định API dùng guardrail giả lập nhẹ dựa trên regex/rule
+(`GUARDRAIL_MODE=mock`). Chế độ này không tải model.
+
+Để thử llm-guard, cần cài riêng `llm-guard[onnxruntime]` và
+`onnxruntime`, rồi đặt `GUARDRAIL_MODE=llm_guard`; các model có thể
+tốn nhiều dung lượng và không được cài mặc định trong image này.
+
 ## 2. Chạy Load Test với k6
+
+Chạy k6 bằng Docker cùng Docker Compose network:
 ```bash
-k6 run k6_loadtest.js
+docker compose run --rm k6
+```
+
+Hoặc chạy k6 như một service rồi xem log:
+```bash
+docker compose up -d k6
+docker compose logs -f k6
 ```
 
 ## 3. Truy vấn PromQL trên Grafana (http://localhost:3000 - admin/admin)

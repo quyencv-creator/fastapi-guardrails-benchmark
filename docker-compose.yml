@@ -6,6 +6,7 @@ services:
       - "8000:8000"
     environment:
       - PYTHONUNBUFFERED=1
+      - GUARDRAIL_MODE=mock
 
   prometheus:
     image: prom/prometheus:v2.55.1
@@ -29,3 +30,13 @@ services:
       - ./grafana/provisioning:/etc/grafana/provisioning
     depends_on:
       - prometheus
+
+  k6:
+    image: grafana/k6:0.54.0
+    volumes:
+      - ./k6_loadtest.js:/scripts/k6_loadtest.js:ro
+    environment:
+      - BASE_URL=http://api:8000
+    command: run /scripts/k6_loadtest.js
+    depends_on:
+      - api
