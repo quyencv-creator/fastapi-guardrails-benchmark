@@ -2,6 +2,7 @@ import time
 import asyncio
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Depends, HTTPException, Response
+from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from prometheus_client import Histogram, Counter, generate_latest, CONTENT_TYPE_LATEST
 
@@ -42,6 +43,10 @@ async def lifespan(app: FastAPI):
     scanners.clear()
 
 app = FastAPI(title="FastAPI Guardrails Benchmark", lifespan=lifespan)
+
+@app.get("/")
+def chat_page():
+    return FileResponse("chat.html")
 
 class ChatRequest(BaseModel):
     prompt: str
