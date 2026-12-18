@@ -1,10 +1,10 @@
 import time
 import asyncio
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, Depends, HTTPException, Response
+from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
-from prometheus_client import Histogram, Counter, generate_latest, CONTENT_TYPE_LATEST
+from prometheus_client import Counter, Gauge, Histogram, generate_latest, CONTENT_TYPE_LATEST
 
 from llm_guard import scan_prompt, scan_output
 from llm_guard.input_scanners import PromptInjection, Anonymize
@@ -27,6 +27,23 @@ GUARDRAIL_BLOCKED = Counter(
     ["stage"]
 )
 
+HTTP_REQUESTS = Counter(
+    "http_requests_total",
+    "Total number of HTTP requests",
+    ["method", "path", "status"],
+)
+
+HTTP_REQUEST_DURATION = Histogram(
+    "http_request_duration_seconds",
+    "HTTP request duration in seconds",
+    ["method", "path"],
+)
+
+HTTP_REQUESTS_IN_PROGRESS = Gauge(
+    "http_requests_in_progress",
+    "Number of HTTP requests currently in progress",
+)
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     print("Loading Guardrail models (ONNX enabled)...")
@@ -43,6 +60,27 @@ async def lifespan(app: FastAPI):
     scanners.clear()
 
 app = FastAPI(title="FastAPI Guardrails Benchmark", lifespan=lifespan)
+
+@app.middleware("http")
+async def collect_http_metrics(request: Request, call_next):
+    HTTP_REQUESTS_IN_PROGRESS.inc()
+    start_time = time.perf_counter()
+    status_code = 500
+
+    try:
+        response = await call_next(request)
+        status_code = response.status_code
+        return response
+    except Exception:
+        raise
+    finally:
+        duration = time.perf_counter() - start_time
+        route = request.scope.get("route")
+        path = getattr(route, "path", request.url.path)
+        HTTP_REQUESTS.labels(method=request.method, path=path, status=str(status_code)).inc()
+        HTTP_REQUEST_DURATION.labels(method=request.method, path=path).observe(duration)
+        HTTP_REQUESTS_IN_PROGRESS.dec()
+
 
 @app.get("/")
 def chat_page():
