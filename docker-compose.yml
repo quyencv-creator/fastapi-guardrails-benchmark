@@ -7,6 +7,7 @@ services:
     environment:
       - PYTHONUNBUFFERED=1
       - GUARDRAIL_MODE=mock
+      - RANDOM_ERROR_RATE=0.10
 
   prometheus:
     image: prom/prometheus:v2.55.1

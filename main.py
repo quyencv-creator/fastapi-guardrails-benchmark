@@ -1,5 +1,6 @@
 import asyncio
 import os
+import random
 import re
 import time
 from contextlib import asynccontextmanager
@@ -17,6 +18,10 @@ from prometheus_client import (
 
 
 GUARDRAIL_MODE = os.getenv("GUARDRAIL_MODE", "mock").lower()
+RANDOM_ERROR_RATE = min(
+    1.0,
+    max(0.0, float(os.getenv("RANDOM_ERROR_RATE", "0.10"))),
+)
 scanners = {}
 
 GUARDRAIL_LATENCY = Histogram(
@@ -218,6 +223,12 @@ async def mock_llm_call(clean_prompt: str) -> str:
 
 @app.post("/chat", response_model=ChatResponse)
 async def chat_endpoint(clean_prompt: str = Depends(validate_input)):
+    if random.random() < RANDOM_ERROR_RATE:
+        raise HTTPException(
+            status_code=503,
+            detail="Simulated random upstream failure",
+        )
+
     raw_response = await mock_llm_call(clean_prompt)
 
     start_time = time.perf_counter()
