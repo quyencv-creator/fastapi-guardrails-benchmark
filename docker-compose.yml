@@ -8,6 +8,12 @@ services:
       - PYTHONUNBUFFERED=1
       - GUARDRAIL_MODE=mock
       - RANDOM_ERROR_RATE=0.10
+      - RANDOM_LATENCY_RATE=0.15
+      - RANDOM_LATENCY_MIN_MS=500
+      - RANDOM_LATENCY_MAX_MS=1500
+      - RANDOM_TIMEOUT_RATE=0.03
+      - RANDOM_TIMEOUT_MS=2000
+      - RANDOM_RATE_LIMIT_RATE=0.08
 
   prometheus:
     image: prom/prometheus:v2.55.1

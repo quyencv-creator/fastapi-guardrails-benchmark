@@ -22,6 +22,21 @@ RANDOM_ERROR_RATE = min(
     1.0,
     max(0.0, float(os.getenv("RANDOM_ERROR_RATE", "0.10"))),
 )
+RANDOM_LATENCY_RATE = min(
+    1.0,
+    max(0.0, float(os.getenv("RANDOM_LATENCY_RATE", "0.15"))),
+)
+RANDOM_LATENCY_MIN_MS = float(os.getenv("RANDOM_LATENCY_MIN_MS", "500"))
+RANDOM_LATENCY_MAX_MS = float(os.getenv("RANDOM_LATENCY_MAX_MS", "1500"))
+RANDOM_TIMEOUT_RATE = min(
+    1.0,
+    max(0.0, float(os.getenv("RANDOM_TIMEOUT_RATE", "0.03"))),
+)
+RANDOM_TIMEOUT_MS = float(os.getenv("RANDOM_TIMEOUT_MS", "2000"))
+RANDOM_RATE_LIMIT_RATE = min(
+    1.0,
+    max(0.0, float(os.getenv("RANDOM_RATE_LIMIT_RATE", "0.08"))),
+)
 scanners = {}
 
 GUARDRAIL_LATENCY = Histogram(
@@ -223,11 +238,29 @@ async def mock_llm_call(clean_prompt: str) -> str:
 
 @app.post("/chat", response_model=ChatResponse)
 async def chat_endpoint(clean_prompt: str = Depends(validate_input)):
+    if random.random() < RANDOM_TIMEOUT_RATE:
+        await asyncio.sleep(RANDOM_TIMEOUT_MS / 1000)
+        raise HTTPException(
+            status_code=504,
+            detail="Simulated request timeout",
+        )
+
+    if random.random() < RANDOM_RATE_LIMIT_RATE:
+        raise HTTPException(
+            status_code=429,
+            detail="Simulated rate limit",
+            headers={"Retry-After": "1"},
+        )
+
     if random.random() < RANDOM_ERROR_RATE:
         raise HTTPException(
             status_code=503,
             detail="Simulated random upstream failure",
         )
+
+    if random.random() < RANDOM_LATENCY_RATE:
+        delay_ms = random.uniform(RANDOM_LATENCY_MIN_MS, RANDOM_LATENCY_MAX_MS)
+        await asyncio.sleep(delay_ms / 1000)
 
     raw_response = await mock_llm_call(clean_prompt)
 
